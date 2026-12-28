@@ -1,5 +1,23 @@
 # LLM-as-a-Judge and RAG evaluation
 
+## What does a smaller review queue miss?
+
+I evaluated 2,700 responses from 450 sources. Separate source groups supplied calibration examples and threshold selection examples. The calibrated scores reduced ten-bin calibration error from 0.0537 to 0.0488.
+
+| Decision rule | False alarms | Missed hallucinations | Hallucination F1 |
+| --- | ---: | ---: | ---: |
+| Existing task rules | 326 | 247 | 0.7084 |
+| Calibrated task rules | 377 | 233 | 0.6995 |
+| Common 0.50 cutoff | 215 | 294 | 0.7183 |
+
+At 0.50 the queue loses 111 false alarms but misses 47 more hallucinations than before. That cutoff is a sensitivity check. The service exposes the score for review and leaves the answer unchanged.
+
+[Notebook](notebooks/01_public_llm_judge_research.ipynb) · [Methods and results](../experiments/REPORT.md) · [Run instructions](../experiments/OPERATIONS.md)
+
+From the repository root, run `python experiments/benchmark.py review --download` after installing the experiment dependencies.
+
+## Earlier study
+
 ## How many extra reviews does higher recall cost?
 
 The original ensemble missed 72 hallucinations in 540 responses. Choosing thresholds separately for QA, summaries and data-to-text responses cut that number to 43. False alarms rose from 33 to 69. Together these changes raised hallucination F1 from **0.6708 to 0.7083**, while overall accuracy fell from **80.6% to 79.3%**.
