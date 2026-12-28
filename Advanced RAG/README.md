@@ -1,5 +1,19 @@
 # Advanced RAG
 
+## Can the reader show exactly where its answer came from?
+
+The new reader returns a short quote with character offsets or declines to answer. With the annotated paragraph in hand, the SQuAD-trained MiniLM reader scored **0.8061 F1** on the 256 questions where FLAN-T5-base had scored 0.6017. Changing the model and the answer format together makes it impossible to credit that gain to either change alone.
+
+Giving the reader a whole article exposes a second problem. On 255 answerable questions, BM25 retrieved the reference paragraph 189 times with one slot and 225 times with three. Over all 512 questions, F1 rose from 0.7112 to 0.7342. Searching more text also led the reader to answer seven more unanswerable questions. The paired interval for the F1 change ran from −0.0007 to +0.0470.
+
+The [local example](../experiments/answer.py) prints the exact substring and its location. An exact quote can still answer the wrong question.
+
+[Implementation](src/advanced_rag/span_reader.py) · [Measured results](../experiments/results/grounding.json) · [Methods and setup](../experiments/README.md)
+
+Run `python experiments/run.py grounding --download` from the repository root after installing the follow-up requirements.
+
+## Original study
+
 This project evaluates local answer generation from retrieved evidence. It compares BM25, MiniLM cosine retrieval, reciprocal rank fusion, TinyBERT reranking, evidence expansion, and conditional retrieval retries. FLAN-T5-small generates every answer. Each prediction retains selected sources, citation text, token counts, and latency in local traces.
 
 The primary study uses HotpotQA distractor candidate passages. SQuAD 2.0 adds original unanswerable questions. The local study reserves 24 development questions and 64 held-out questions per dataset. These are partitions of public development releases, not official test results. See [research design](docs/research-design.md) for dataset decisions, task boundaries, and metric definitions.
@@ -11,7 +25,7 @@ The primary study uses HotpotQA distractor candidate passages. SQuAD 2.0 adds or
 | Hybrid | 0.3370 | 0.4114 |
 | Reranking | 0.5020 | 0.3958 |
 
-Reranking improved HotpotQA answer F1 in this sample, while hybrid did best on SQuAD. Development selection retained no additional overlap-based abstention on either dataset. The [complete measured comparison](reports/benchmark.md) includes intervals, failed comparisons, controls, and resource limits. A 20-case assistant review of actual citation windows found 8 supported answers, 3 partial answers, and 9 unsupported answers; no independent human rater participated.
+Reranking improved HotpotQA answer F1 in this sample, while hybrid did best on SQuAD. Development selection retained no additional overlap-based abstention on either dataset. The [complete measured comparison](reports/benchmark.md) includes intervals, failed comparisons, controls, and resource limits. An automated 20-case review of actual citation windows found 8 supported answers, 3 partial answers, and 9 unsupported answers. No independent human rater participated.
 
 ## Reproduce
 
@@ -56,9 +70,11 @@ Raw data, weights, caches, indexes, traces, package installations, and the execu
 
 ## Limitations and Future Improvements
 
+The article experiment starts with the right article. The next test should add competing articles and split failures into retrieval misses, incorrect spans and missed abstentions. The 512 questions come from 24 articles, so the resampling unit is the article.
+
 The original study used FLAN-T5-small; the later Phase 1 grounding study tested FLAN-T5-base and Qwen3 models that were practical in the recorded local setup. Bounded context budgets and evidence packing can omit links needed for multi-hop answers. The structured Qwen path had parsing and answer-generation failures, while abstention and verification reduced answer coverage in some settings. These results do not show that replacing a model with a larger one would guarantee better F1.
 
-A valid source ID or citation window does not establish that the cited text supports every claim. The recorded 20-case citation review was assistant-led, not an independent human evaluation. NLI agreement is a diagnostic and does not prove factual support. Structured-output reliability and multi-hop reasoning were tested on limited samples from HotpotQA and SQuAD 2.0.
+A valid source ID or citation window does not establish that the cited text supports every claim. The 20-case citation review was automated and had no independent human raters. NLI agreement is a diagnostic and does not prove factual support. Structured-output reliability and multi-hop reasoning were tested on limited samples from HotpotQA and SQuAD 2.0.
 
 Future work can improve question-focused evidence selection and grounded extraction, then evaluate citation claims with independently annotated evidence and a fixed adjudication rubric. More reliable structured output and abstention need matched answer-quality and coverage measurements. These approaches have not been shown to resolve the observed errors.
 
@@ -67,4 +83,4 @@ The original study used FLAN-T5-small, 24 development and 64 held-out questions 
 
 The previously completed [grounding/model upgrade](README.upgrade.md) is also historical Phase 1 work. On its 256 fresh questions per dataset, practical FLAN-T5-base with original reranking reached HotpotQA F1 0.5074 and SQuAD F1 0.6017. Structured Qwen generation with NLI reached 0.2832 / 0.5330. The development-selected question-conditioned path reached SQuAD 0.5838, with an uncertain gain over NLI; it was disabled for HotpotQA. See the [historical upgrade report](reports/upgrade/benchmark.md) and [public upgrade notebook](notebooks/02_public_grounding_upgrade.ipynb).
 
-The practical FLAN-T5-base configuration is the stronger answer-quality reference in that study, while its lexical citations remain unverified. Structured generation had parsing failures, and verification reduced coverage. Citation support was not independently established: assistant case reviews and NLI diagnostics are not independent human annotation. Bounded evidence pools, small samples, tokenizer-dependent packing, and different CPU/GPU backends limit causal and runtime comparisons. The original and historical upgrade notebooks, model locks, and results remain separate.
+The practical FLAN-T5-base configuration is the stronger answer-quality reference in that study, while its lexical citations remain unverified. Structured generation had parsing failures, and verification reduced coverage. Citation support was not independently established: automated case reviews and NLI diagnostics are not independent human annotation. Bounded evidence pools, small samples, tokenizer-dependent packing, and different CPU/GPU backends limit causal and runtime comparisons. The original and historical upgrade notebooks, model locks, and results remain separate.

@@ -14,7 +14,7 @@ On 256 fresh questions per dataset, the practical FLAN-T5-base reference has hig
 | Qwen3-1.7B, BGE-small, MiniLM reranking, NLI rule | 0.2832 | 0.5330 |
 | Development-selected verification path | 0.2832 | 0.5838 |
 
-The last row enables question-conditioned validation only for SQuAD. Its point gain over NLI has an uncertainty interval that narrowly includes zero. The [interpretation](reports/upgrade/interpretation.md) explains the accuracy, support, and coverage tradeoffs, including the always-abstain control and assistant-reviewed cases.
+The last row enables question-conditioned validation only for SQuAD. Its point gain over NLI has an uncertainty interval that narrowly includes zero. The [interpretation](reports/upgrade/interpretation.md) explains the accuracy, support, and coverage tradeoffs, including the always-abstain control and cases reviewed automatically.
 
 The structured generator remains unreliable: it produces the expected answer in only two of five separate synthetic probes. Even the clean capital-city example fails JSON parsing. These failures are preserved in the report; the CLI may abstain despite clear evidence.
 
