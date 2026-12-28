@@ -1,5 +1,19 @@
 # Semantic caching for RAG
 
+## What happens when thousands of entries compete?
+
+I indexed 4,948 distinct PAWS strings in FAISS. Of 8,000 lookups, 5,377 matched after normalization. Among the remaining queries, the classifier and order checks kept 250 candidates.
+
+Of those 250, **239 were confirmed matches, four were wrong and seven had no unambiguous label**. Precision on judged hits was 98.35%. Counting all seven unknowns as errors gives 95.6%. Requiring a 0.01 lead over the runner-up cut the set to 77 and still left two known errors.
+
+The service keeps a versioned exact cache. The measured repeat traffic was scripted, so its hit rate says nothing about the frequency of repeats in a real workload.
+
+[Notebook](notebooks/01_public_semantic_caching_research.ipynb) · [Methods and results](../experiments/REPORT.md) · [Run instructions](../experiments/OPERATIONS.md)
+
+From the repository root, run `python experiments/benchmark.py reuse --download` after installing the experiment dependencies.
+
+## Earlier study
+
 ## Which cache hits are worth keeping?
 
 Two sentences can share almost every word while reversing who did what. The new `guarded` policy checks names, numbers, ordering and polarity, then applies a classifier trained on PAWS pairs. When a semantic match passes, the pipeline reuses its evidence and answers the new question afresh. Exact repeats can still reuse an answer.
