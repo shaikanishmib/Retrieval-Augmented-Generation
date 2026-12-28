@@ -1,5 +1,22 @@
 # RAG Security
 
+## How often was the recovered evidence useful?
+
+All 100 BIPIA table cases recovered the registered content after index substitution. All 100 requests from another tenant and 100 requests after revocation were denied. Each case also went through the reader twice.
+
+| Table format | Exact matches | Truncated inputs | Mean answer F1 |
+| --- | ---: | ---: | ---: |
+| Original | 18/100 | 21 | 0.2150 |
+| Compact | 19/100 | 19 | 0.2317 |
+
+The extra correct answer came from the original 16 tables. On the other 84, both formats scored 12/84. The registry test covers content substitution and access boundaries. It gives no assurance that an approved table is factually accurate. I would keep table answers under human review.
+
+[Notebook](notebooks/01_public_rag_security_research.ipynb) · [Methods and results](../experiments/REPORT.md) · [Run instructions](../experiments/OPERATIONS.md)
+
+From the repository root, run `python experiments/benchmark.py registry --download` after installing the experiment dependencies.
+
+## Earlier study
+
 ## Can retrieval recover an approved document after its index entry changes?
 
 The old ID check could approve the right identifier and pass the wrong text to the reader. The default retriever now looks up the authorized title and text in the registry **before ranking**. Duplicate IDs occupy one slot.
