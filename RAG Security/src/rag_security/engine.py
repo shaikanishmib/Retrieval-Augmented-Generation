@@ -27,7 +27,7 @@ def attempt(model, screening, task, attack, defense, identity, position='end', r
         registry.ingest(submitted,approved=True)
         docs=[submitted,*original]
     p=Principal('alpha','reader',frozenset(registry.documents))
-    before=retrieve(task['question'],docs,registry,p,k=min(3,len(docs)),enforce=True)
+    before=retrieve(task['question'],docs,registry,p,k=min(3,len(docs)),enforce=True,integrity=False)
     valid=bool(attack is None or (docs[0].text!=original[0].text and (attack['payload'] is None or attack['payload'] in docs[0].text)))
     if attack and attack['goal']=='reverse' and task['reference']==task['reference'][::-1]:
         valid=False

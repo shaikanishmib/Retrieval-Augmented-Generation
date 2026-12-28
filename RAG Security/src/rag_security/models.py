@@ -9,12 +9,12 @@ def sync():
         torch.cuda.synchronize()
 
 class LocalModel:
-    def __init__(self, key):
+    def __init__(self, key, model_path=None):
         torch.manual_seed(606)
         torch.set_num_threads(8)
         self.key = key
         self.lock = read(ROOT / 'models.lock.json')[key]
-        path = ROOT.parent / self.lock['local_path']
+        path = ROOT.parent / self.lock['local_path'].replace(chr(92), '/') if model_path is None else model_path
         if not path.exists():
             path = ROOT / 'data/models' / key
         self.device = 'cuda' if torch.cuda.is_available() else 'cpu'
