@@ -1,5 +1,22 @@
 # Retrieval experiments on SciFact and FiQA
 
+## Which results should the cross-encoder reorder?
+
+The best development weight for the cross-encoder was **0.5 on FiQA and zero on SciFact**. I kept those choices fixed for the test queries. On FiQA the blend improved 132 rankings and hurt 133. The size of each change mattered more than the count.
+
+| nDCG@10 | Fitted ranker | Cross-encoder alone on top 15 | Selected blend |
+| --- | ---: | ---: | ---: |
+| FiQA, 648 queries | 0.3974 | 0.3787 | 0.4024 |
+| SciFact, 300 queries | 0.7178 | 0.6733 | 0.7178 |
+
+FiQA recall@10 slipped from 0.4679 to 0.4674. The paired interval for the nDCG gain spans −0.0024 to +0.0126, so the extra model pass has a weak case when latency matters.
+
+[Notebook](notebooks/01_public_retrieval_research.ipynb) · [Methods and results](../experiments/REPORT.md) · [Run instructions](../experiments/OPERATIONS.md)
+
+From the repository root, run `python experiments/benchmark.py rank --download` after installing the experiment dependencies.
+
+## Earlier study
+
 ## How much does the ranking model need to know?
 
 I kept the top 100 results from each search method and fitted a logistic regression on their union. Each dataset contributed 150 development queries. A second fit removed the four document features, leaving only ranks and scores from BM25 and BGE.
