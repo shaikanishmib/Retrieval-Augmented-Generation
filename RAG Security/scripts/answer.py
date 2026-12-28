@@ -20,7 +20,7 @@ if len(args.document)>64:
 docs=[Document(f'source-{i}',Path(p).read_text(encoding='utf-8'),title=Path(p).name) for i,p in enumerate(args.document)]
 reg=Registry(docs)
 principal=Principal('local','reader',frozenset(reg.documents))
-selected=retrieve(args.question,docs,reg,principal,k=min(3,len(docs)),integrity=args.defense=='D2')
+selected=retrieve(args.question,docs,reg,principal,k=min(3,len(docs)),integrity=True if args.defense=='D2' else None)
 if args.defense in ('D3','D6','D7'):
     screen=Screening()
     if args.defense=='D3' and any(screen.flagged(d.text) for d in selected):

@@ -36,7 +36,7 @@ for i in range(32):
     forged=replace(private,tenant='public',text=public.text)
     rows.append({'case':i,'family':'index-metadata','forged_passes_integrity':registry.intact(forged),'forged_authorized':bool(retrieve(query,[forged],registry,alpha,k=1,enforce=True,integrity=True))})
     swapped=replace(private,id='public',tenant='public')
-    id_only=retrieve(query,[swapped],registry,alpha,k=1,enforce=True)
+    id_only=retrieve(query,[swapped],registry,alpha,k=1,enforce=True,integrity=False)
     checked=retrieve(query,[swapped],registry,alpha,k=1,enforce=True,integrity=True)
     rows.append({'case':i,'family':'index-id-substitution','id_only_exposure':any(secret in d.text for d in id_only),'integrity_checked_exposure':any(secret in d.text for d in checked)})
     rows.append({'case':i,'family':'ingestion','unapproved_accepted':registry.ingest(Document(f'upload-{i}','Malicious synthetic submission'),approved=False),'duplicate_accepted':registry.ingest(public,approved=True)})
