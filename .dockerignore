@@ -1,0 +1,10 @@
+**
+!experiments/
+!experiments/*.py
+!experiments/inputs.json
+!experiments/requirements.txt
+!*/src/
+!*/src/**
+!LLM-as-a-Judge/configs/study.json
+**/__pycache__/
+**/*.pyc
