@@ -1,5 +1,23 @@
 # Agentic RAG and tool-augmented reasoning
 
+## How much of the supporting evidence reached the prompt?
+
+The original two passages left room under the 440-token limit. I used the space for additional passages from the same titles, ranked by BM25, and shortened the instructions. Complete sentence coverage rose from **122/256 to 166/256**. Mean prompt length rose from 227 to 273 tokens.
+
+| HotpotQA questions | Bridge F1 | Expanded F1 | Paired 95% interval for change |
+| --- | ---: | ---: | ---: |
+| Original 128 | 0.5254 | 0.5850 | +0.0144 to +0.1081 |
+| Additional 128 | 0.5929 | 0.6342 | −0.0190 to +0.1005 |
+| Both panels | 0.5592 | 0.6096 | +0.0126 to +0.0883 |
+
+Both the prompt and the evidence changed. The second panel gives a useful check on how much the original sample influenced the result. Its estimate is positive but less precise.
+
+[Notebook](notebooks/01_public_agentic_rag_research.ipynb) · [Methods and results](../experiments/REPORT.md) · [Run instructions](../experiments/OPERATIONS.md)
+
+From the repository root, run `python experiments/benchmark.py route --download` after installing the experiment dependencies.
+
+## Earlier study
+
 ## What did the reader do with the second passage?
 
 The `bridge` strategy looks for a title in the question, then favours a second document mentioned in the first passage. It uses the same two slots as BM25. On all 7,405 HotpotQA validation questions, both supporting titles appeared in those two slots **62.9%** of the time, up from **28.2%**.
