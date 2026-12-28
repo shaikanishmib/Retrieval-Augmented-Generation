@@ -1,5 +1,22 @@
 # Advanced RAG
 
+## What does searching for the paragraph cost?
+
+I ran a RoBERTa reader on 512 questions from 24 articles, first with the reference paragraph supplied and then with two paragraphs chosen from six BM25 candidates. Each arm selected its abstention threshold on 192 separate questions.
+
+| Input | Exact match | Overall F1 | Answerable F1 | Correct abstentions |
+| --- | ---: | ---: | ---: | ---: |
+| Given paragraph | 0.7832 | 0.8177 | 0.8223 | 209/257 |
+| Article search | 0.7168 | 0.7412 | 0.6059 | 225/257 |
+
+Search improved abstention but cost 21.64 F1 points on answerable questions. The reference paragraph survived reranking on 229 of 255 answerable questions. A reader can still pick the wrong span when the right paragraph is in view.
+
+[Notebook](notebooks/01_public_advanced_rag_research.ipynb) · [Methods and results](../experiments/REPORT.md) · [Run instructions](../experiments/OPERATIONS.md)
+
+From the repository root, run `python experiments/benchmark.py read --download` after installing the experiment dependencies.
+
+## Earlier study
+
 ## Can the reader show exactly where its answer came from?
 
 The new reader returns a short quote with character offsets or declines to answer. With the annotated paragraph in hand, the SQuAD-trained MiniLM reader scored **0.8061 F1** on the 256 questions where FLAN-T5-base had scored 0.6017. Changing the model and the answer format together makes it impossible to credit that gain to either change alone.

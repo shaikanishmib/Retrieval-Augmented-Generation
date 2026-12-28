@@ -1,5 +1,17 @@
 # Model and answer-grounding upgrade
 
+## Can every citation be checked?
+
+For the latest [reader comparison](README.md), I checked the quoted string against the document slice at its recorded offsets. All **209** returned answers in the search arm passed that check. Only **184** used the annotated paragraph. A literal quote can come from the wrong place, and the annotated paragraph can contain a misleading span.
+
+The paired article bootstrap puts the overall F1 loss from search between **0.0429 and 0.1113**. The comparison includes separately calibrated abstention thresholds. The [API](../experiments/OPERATIONS.md) validates the source version and offsets again after inference.
+
+[Notebook](notebooks/02_public_grounding_upgrade.ipynb) · [Methods and results](../experiments/REPORT.md) · [Run instructions](../experiments/OPERATIONS.md)
+
+From the repository root, run `python experiments/benchmark.py read --download` after installing the experiment dependencies.
+
+## Earlier study
+
 The original Advanced RAG implementation and its results remain unchanged at commit `92a85e1`. This study adds stronger model comparisons, explicit source-linked claims, NLI support diagnostics, development-calibrated abstention, and evidence-dependent follow-up retrieval. The [research design](docs/upgrade-design.md) explains the candidate choices, sampling, and limitations.
 
 The new study uses 64 development questions and 256 additional held-out questions per dataset. The original 64 held-out questions are evaluated separately for direct comparison. Controlled generator, retrieval, context, and reasoning comparisons use the first 64 fresh questions per dataset. SQuAD partitions and uncertainty estimates account for shared articles.
