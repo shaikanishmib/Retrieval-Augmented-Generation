@@ -1,0 +1,19 @@
+{
+  "documents": [
+    {
+      "id": "handoff",
+      "title": "Station handoff",
+      "tenant": "field",
+      "text": "After checking the school and the garden, the team placed the weather station on the roof of the library. The first reading arrived on Tuesday."
+    },
+    {
+      "id": "arrivals",
+      "title": "Visitor desk",
+      "tenant": "office",
+      "text": "Visitors sign the register at the east entrance."
+    }
+  ],
+  "clients": [
+    {"user": "field-reader", "tenant": "field", "token_env": "READER_TOKEN", "allowed": ["handoff"]}
+  ]
+}

@@ -19,7 +19,7 @@ class BM25Okapi:
 
     def get_scores(self,query):
         scores=np.zeros(len(self.tf))
-        for term in set(query):
+        for term in sorted(set(query)):
             df=self.df[term]
             idf=np.log(1+(len(self.tf)-df+.5)/(df+.5))
             tf=np.array([d[term] for d in self.tf],dtype=float)
@@ -67,6 +67,9 @@ class Index:
         self.links = {d: sorted(t for t in task.documents if t!=d and t.casefold() in task.documents[d].casefold()) for d in task.documents}
 
     def execute(self,tool,query="",document="",k=2):
+        if tool=="bridge":
+            from .bridge import bridge
+            return bridge(self,query,k)
         if tool in ["fetch","expand"]:
             if document not in self.task.documents:
                 raise ValueError("Unknown document ID")

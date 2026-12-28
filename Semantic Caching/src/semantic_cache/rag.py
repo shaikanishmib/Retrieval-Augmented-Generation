@@ -34,7 +34,8 @@ class BM25:
         return [self.passages[i] for _,i in sorted(scored,key=lambda v:(-v[0],v[1]))[:k]]
 
 class Pipeline:
-    def __init__(self, corpus, generator, encoder, cfg):
+    def __init__(self, corpus, generator, encoder, cfg, evidence_gate=None):
+        self.evidence_gate=evidence_gate
         self.corpus,self.generator,self.encoder,self.cfg = corpus,generator,encoder,cfg
         start = time.perf_counter()
         self.retriever = BM25(corpus)
@@ -44,11 +45,17 @@ class Pipeline:
         start = time.perf_counter()
         cfg = self.cfg
         model_identity = [getattr(self.generator,'identity',self.generator.alias),getattr(self.encoder,'identity',None)]
+        if strategy not in {'none','exact','semantic','evidence','hybrid','guarded'}:
+            raise ValueError('Unknown caching strategy.')
+        if strategy=='guarded' and self.evidence_gate is None:
+            raise ValueError('Guarded evidence reuse requires a fitted gate.')
+        model_identity += [strategy,cfg['retrieval_k'],
+                           cfg['max_input_tokens'],cfg['max_new_tokens']]
         request_scope = scope(principal,self.corpus,model_identity,cfg['prompt_version'])
         embedding_ms,lookup_ms,retrieval_ms,insertion_ms = 0.,0.,0.,0.
         vector,hit = None,None
         evidence_reuse = False
-        semantic = strategy in {'semantic','evidence','hybrid'}
+        semantic = strategy in {'semantic','evidence','hybrid','guarded'}
         if cache and strategy!='none':
             tick = time.perf_counter()
             hit = cache.lookup(question,request_scope,principal,self.corpus)
@@ -57,7 +64,14 @@ class Pipeline:
                 vectors,embedding_ms = self.encoder.encode([question])
                 vector = vectors[0]
                 tick = time.perf_counter()
-                hit = cache.lookup(question,request_scope,principal,self.corpus,vector,True)
+                if strategy=='guarded':
+                    candidate=cache.lookup(question,request_scope,principal,self.corpus,vector,True,
+                                           threshold=cfg.get('evidence_threshold',.95))
+                    if candidate and candidate.get('evidence') and self.evidence_gate(question,candidate['question']):
+                        hit=candidate
+                        evidence_reuse=True
+                else:
+                    hit = cache.lookup(question,request_scope,principal,self.corpus,vector,True)
                 lookup_ms += (time.perf_counter()-tick)*1000
                 if hit is None and strategy=='hybrid':
                     tick = time.perf_counter()
@@ -80,7 +94,7 @@ class Pipeline:
             if not sources:
                 raise PermissionError('No authorized evidence is available.')
             generation = self.generator.generate(question,[f'[{sid}] {text}' for sid,text in passages],cfg['max_input_tokens'],cfg['max_new_tokens'])
-        if cache and strategy!='none' and hit is None:
+        if cache and strategy!='none' and (hit is None or (strategy=='guarded' and evidence_reuse)):
             tick = time.perf_counter()
             cache.put(question,request_scope,passages if strategy=='evidence' else generation['answer'],sources,self.corpus,vector,family,evidence=passages)
             insertion_ms = (time.perf_counter()-tick)*1000

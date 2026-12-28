@@ -1,5 +1,43 @@
 # Retrieval experiments on SciFact and FiQA
 
+## Which results should the cross-encoder reorder?
+
+The best development weight for the cross-encoder was **0.5 on FiQA and zero on SciFact**. I kept those choices fixed for the test queries. On FiQA the blend improved 132 rankings and hurt 133. The size of each change mattered more than the count.
+
+| nDCG@10 | Fitted ranker | Cross-encoder alone on top 15 | Selected blend |
+| --- | ---: | ---: | ---: |
+| FiQA, 648 queries | 0.3974 | 0.3787 | 0.4024 |
+| SciFact, 300 queries | 0.7178 | 0.6733 | 0.7178 |
+
+FiQA recall@10 slipped from 0.4679 to 0.4674. The paired interval for the nDCG gain spans −0.0024 to +0.0126, so the extra model pass has a weak case when latency matters.
+
+[Notebook](notebooks/01_public_retrieval_research.ipynb) · [Methods and results](../experiments/REPORT.md) · [Run instructions](../experiments/OPERATIONS.md)
+
+From the repository root, run `python experiments/benchmark.py rank --download` after installing the experiment dependencies.
+
+## Earlier study
+
+## How much does the ranking model need to know?
+
+I kept the top 100 results from each search method and fitted a logistic regression on their union. Each dataset contributed 150 development queries. A second fit removed the four document features, leaving only ranks and scores from BM25 and BGE.
+
+| nDCG@10 | SciFact, 300 queries | FiQA, 648 queries |
+| --- | ---: | ---: |
+| Original MiniLM hybrid | 0.7068 | 0.3817 |
+| BGE and BM25 with weighted reciprocal rank fusion | 0.6973 | 0.3737 |
+| Learned weights on scores and ranks | 0.7182 | 0.3949 |
+| Add document length and text overlap | 0.7178 | 0.3974 |
+
+A different encoder with rank fusion failed to beat the earlier hybrid. Learning how to combine the lists helped on both datasets. The extra text features changed nDCG@10 by −0.0003 on SciFact and +0.0026 on FiQA. Both paired 95% intervals include zero. The simpler ranker is a sensible starting point when document text is expensive to load.
+
+These follow-ups came after looking at the first fusion result. The historical MiniLM run serves as a reference. Paired comparisons use only the new runs.
+
+[Implementation](src/rag_data/bge.py) · [Measured results](../experiments/results/retrieval.json) · [Methods and setup](../experiments/README.md)
+
+Run `python experiments/run.py retrieval --download` from the repository root after installing the follow-up requirements.
+
+## Original study
+
 Does a more complicated retrieval pipeline actually find better evidence? I tested that question on the BEIR SciFact and FiQA-2018 datasets, comparing keyword search, two sentence-embedding models, rank fusion, reranking, and several ways of splitting documents.
 
 This is a **retrieval study**, not an answer-generating RAG application. The evaluation asks whether relevant source documents appear near the top of the search results. It does not measure generated answers or factual accuracy.
@@ -65,6 +103,8 @@ For an optional process-memory observation, run `scripts/monitor_process.py --pi
 The reusable implementation is in [src/rag_data](src/rag_data); [tests](tests) contains the automated checks. Aggregate results and environment details are in [reports/research](reports/research), and [notebook-verification.json](reports/notebook-verification.json) records the public-copy checks. The small test fixtures are correctness examples, not benchmark data.
 
 ## Limitations and Future Improvements
+
+The fitted ranker treats unjudged candidates as negatives. The next comparison should use new judgments for the cases where the two rankers disagree and time both variants with query encoding included.
 
 The benchmark covers SciFact and FiQA, so the results do not show how the methods transfer to other domains. Relevant-document coverage and ranking both limit the pipeline: BM25 was stronger on SciFact, dense retrieval was stronger on FiQA, and TinyBERT reranking lowered nDCG@10 on both test sets. The study used MiniLM encoders and TinyBERT, and it does not establish that a larger model would perform better. FiQA's candidate pool and the domain gap between scientific claims and finance questions warrant further study.
 

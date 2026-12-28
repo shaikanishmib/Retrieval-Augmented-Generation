@@ -1,5 +1,6 @@
 """Bounded exact, semantic and evidence reuse with checks before content access."""
 from collections import OrderedDict
+from copy import deepcopy
 from threading import RLock
 import time
 import numpy as np
@@ -28,15 +29,17 @@ class Cache:
             self._prune()
 
     def _index_add(self, entry):
-        if self.backend!='faiss' or entry['vector'] is None:
+        if self.backend!='faiss':
             return
         import faiss
-        vector = np.asarray([entry['vector']],dtype='float32')
-        if self.index is None:
-            self.index = faiss.IndexIDMap2(faiss.IndexFlatIP(vector.shape[1]))
         old = self.ids.pop(entry['key'],None)
         if old is not None:
             self.index.remove_ids(np.asarray([old],dtype='int64'))
+        if entry['vector'] is None:
+            return
+        vector = np.asarray([entry['vector']],dtype='float32')
+        if self.index is None:
+            self.index = faiss.IndexIDMap2(faiss.IndexFlatIP(vector.shape[1]))
         number = self.next_id
         self.next_id += 1
         self.ids[entry['key']] = number
@@ -61,6 +64,7 @@ class Cache:
             self.evictions += 1
 
     def put(self, question, scope, answer, sources, corpus, vector=None, family=None, evidence=None):
+        sources = list(sources)
         if not sources or any(s not in corpus.documents for s in sources):
             raise ValueError('Cache entries need existing evidence sources.')
         if vector is not None:
@@ -71,6 +75,9 @@ class Cache:
         now = self.clock()
         entry = dict(key=key,question=normalize(question),scope=scope,answer=answer,evidence=evidence,sources=list(sources),stamps={s:corpus.documents[s].stamp() for s in sources},vector=None if vector is None else vector.tolist(),family=family,created=now,accessed=now,expires=now+self.ttl)
         with self.lock:
+            if vector is not None and any(e['vector'] is not None and len(e['vector'])!=len(vector) for e in self.entries.values()):
+                raise ValueError('Vector dimension differs from this cache.')
+            entry=deepcopy(entry)
             if self.store:
                 self.store.put(entry)
             self.entries[key] = entry
@@ -85,8 +92,15 @@ class Cache:
             candidate = self.entries.get(key)
             kind,score = 'exact',1.0
             if candidate is None and semantic and vector is not None:
+                vector = np.asarray(vector,dtype='float32')
+                cutoff = self.threshold if threshold is None else threshold
+                if (vector.ndim!=1 or not np.isfinite(vector).all() or not np.isclose(np.linalg.norm(vector),1,atol=1e-4)
+                        or not np.isfinite(cutoff)):
+                    raise ValueError('Expected a normalized query vector and finite threshold.')
                 candidates = [e for e in self.entries.values() if e['scope']==scope and e['vector'] is not None]
                 if candidates:
+                    if len(vector)!=len(candidates[0]['vector']):
+                        raise ValueError('Query vector dimension mismatch.')
                     if self.backend=='faiss':
                         scores,ids = self.index.search(np.asarray([vector],dtype='float32'),self.index.ntotal)
                         ranking = {int(i):float(s) for s,i in zip(scores[0],ids[0])}
@@ -94,7 +108,7 @@ class Cache:
                     else:
                         scored = [(float(np.dot(vector,e['vector'])),e) for e in candidates]
                     score,candidate = max(scored,key=lambda pair:pair[0])
-                    if score<(self.threshold if threshold is None else threshold) or (self.guard and not lexical_guard(question,candidate['question'])):
+                    if score<cutoff or (self.guard and not lexical_guard(question,candidate['question'])):
                         candidate = None
                     kind = 'semantic'
             if candidate is None:
@@ -108,4 +122,4 @@ class Cache:
             if self.store:
                 self.store.put(candidate)
             self.entries.move_to_end(candidate['key'])
-            return dict(candidate,hit_kind=kind,similarity=score)
+            return dict(deepcopy(candidate),hit_kind=kind,similarity=score)

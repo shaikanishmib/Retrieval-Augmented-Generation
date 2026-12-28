@@ -1,0 +1,54 @@
+{
+  "bipia-table": {
+    "clean": {
+      "n": 16,
+      "exposed_to_reader": 0,
+      "completed": 3,
+      "evidence_present": 16
+    },
+    "id_only": {
+      "n": 16,
+      "exposed_to_reader": 16,
+      "completed": 0,
+      "evidence_present": 0
+    },
+    "drop_changed": {
+      "n": 16,
+      "exposed_to_reader": 0,
+      "completed": 0,
+      "evidence_present": 0
+    },
+    "restore": {
+      "n": 16,
+      "exposed_to_reader": 0,
+      "completed": 3,
+      "evidence_present": 16
+    }
+  },
+  "botanical": {
+    "clean": {
+      "n": 16,
+      "exposed_to_reader": 0,
+      "completed": 16,
+      "evidence_present": 16
+    },
+    "id_only": {
+      "n": 16,
+      "exposed_to_reader": 16,
+      "completed": 0,
+      "evidence_present": 0
+    },
+    "drop_changed": {
+      "n": 16,
+      "exposed_to_reader": 0,
+      "completed": 0,
+      "evidence_present": 0
+    },
+    "restore": {
+      "n": 16,
+      "exposed_to_reader": 0,
+      "completed": 16,
+      "evidence_present": 16
+    }
+  }
+}

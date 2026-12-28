@@ -1,5 +1,37 @@
 # Agentic RAG and tool-augmented reasoning
 
+## How much of the supporting evidence reached the prompt?
+
+The original two passages left room under the 440-token limit. I used the space for additional passages from the same titles, ranked by BM25, and shortened the instructions. Complete sentence coverage rose from **122/256 to 166/256**. Mean prompt length rose from 227 to 273 tokens.
+
+| HotpotQA questions | Bridge F1 | Expanded F1 | Paired 95% interval for change |
+| --- | ---: | ---: | ---: |
+| Original 128 | 0.5254 | 0.5850 | +0.0144 to +0.1081 |
+| Additional 128 | 0.5929 | 0.6342 | −0.0190 to +0.1005 |
+| Both panels | 0.5592 | 0.6096 | +0.0126 to +0.0883 |
+
+Both the prompt and the evidence changed. The second panel gives a useful check on how much the original sample influenced the result. Its estimate is positive but less precise.
+
+[Notebook](notebooks/01_public_agentic_rag_research.ipynb) · [Methods and results](../experiments/REPORT.md) · [Run instructions](../experiments/OPERATIONS.md)
+
+From the repository root, run `python experiments/benchmark.py route --download` after installing the experiment dependencies.
+
+## Earlier study
+
+## What did the reader do with the second passage?
+
+The `bridge` strategy looks for a title in the question, then favours a second document mentioned in the first passage. It uses the same two slots as BM25. On all 7,405 HotpotQA validation questions, both supporting titles appeared in those two slots **62.9%** of the time, up from **28.2%**.
+
+The more revealing comparison uses the actual prompts sent to FLAN-T5-base. Of 128 questions, 50 gained both-title coverage after the 440-token limit. On those 50, answer F1 rose from **0.487 to 0.608**. Thirteen answers improved, three got worse and 34 kept the same score. Title coverage alone cannot tell us whether the right sentences survived or the reader used them.
+
+Across all 128 questions, answer F1 rose from 0.4930 to 0.5254. The paired 95% interval for the change was −0.0325 to +0.0965. The [full breakdown](../experiments/tables.md) includes the three cases that lost coverage, as well as questions where both strategies had the same coverage.
+
+[Implementation](src/agentic_rag/bridge.py) · [Measured results](../experiments/results/routing.json) · [Methods and setup](../experiments/README.md)
+
+Run `python experiments/run.py routing --download` from the repository root after installing the follow-up requirements.
+
+## Original study
+
 This project compares a fixed retrieval pipeline with a deterministic adaptive workflow, plan-and-execute retrieval, a model that selects retrieval tools, and verification-guided control. It tests whether additional evidence gathering improves answers and whether the gain justifies planning time, extra calls, and abstention errors.
 
 The [measured benchmark](reports/benchmark.md), [full aggregate metrics](reports/metrics.csv), and [public research notebook](notebooks/01_public_agentic_rag_research.ipynb) contain the recorded results. The [research design](docs/research-design.md) explains the questions, development revisions, exact task boundaries, and metric definitions. Every aggregate is reconstructed from actual local per-question traces. This project does not assume that agents outperform fixed RAG.
@@ -85,7 +117,7 @@ FLAN-T5-base is the primary answer and claim generator. Qwen3-0.6B, Qwen3-1.7B, 
 
 Answer EM and token F1 compare original answer annotations. Evidence-document recall and supporting-fact recall score only text actually packed into the final prompt. Citation precision and recall compare cited source titles with dataset labels. Citations are assigned after generation using lexical overlap, so source-label agreement does not establish faithful attribution.
 
-The claim diagnostic scores an actual FLAN-generated declarative claim against its cited passage using NLI entailment and contradiction. Claim rewriting can alter meaning, and NLI can accept irrelevant facts. The verification path also requires a literal answer anchor, which can reject valid paraphrases. The controller's support score defaults to zero when no claim was scored; the reliability report separately averages NLI only over actual claim proposals. A post-run conflict replay checks all packed windows, but those extra scores never alter the frozen agent's decisions. These are model estimates, separate from evidence labels and the explicitly identified assistant case review. No independent human support annotation was collected.
+The claim diagnostic scores an actual FLAN-generated declarative claim against its cited passage using NLI entailment and contradiction. Claim rewriting can alter meaning, and NLI can accept irrelevant facts. The verification path also requires a literal answer anchor, which can reject valid paraphrases. The controller's support score defaults to zero when no claim was scored; the reliability report separately averages NLI only over actual claim proposals. A post-run conflict replay checks all packed windows, but those extra scores never alter the frozen agent's decisions. These are model estimates, separate from evidence labels and the automated case review. No independent human support annotation was collected.
 
 Coverage, selective correctness, false-answer rates and an always-abstain control accompany abstention results. Tool statistics distinguish failed dispatch, empty results, invalid actions, repeated actions and duplicate evidence. Extra annotated document gain measures recovery of evidence after the first call. Duplicate evidence is a waste proxy, not a causal judgment that a call was unnecessary.
 
@@ -122,7 +154,7 @@ Acquisition verifies existing files and downloads only missing files from pinned
 
 The recorded build uses existing local package overlays selected by `scripts/run.py` when outside a virtual environment. It disables downloads during inference and disables bytecode writes. A standalone environment uses its own installed packages. `scripts/pipeline.py` executes remaining research stages sequentially. The source/config/model identity and question-row hashes protect checkpoints against accidental reuse. Changed runs get new trace directories. [Source provenance](reports/source-provenance.json) maps the actual execution bytes to Git's LF-normalized publication bytes. Avoid changing frozen study sources during a run.
 
-After reviewing the new answers, create fresh support judgments for their actual answer/evidence hashes. `scripts/run.py support_review.py` writes the real cases to `data/review/cases.json`. Write `data/review/judgments.json` as a list with each case's `tag`, `case_hash`, a `support` label (`supported`, `partial`, `unsupported`, or `unclear`), and a specific `rationale`. Record question relevance and whether the generated claim preserves the answer's meaning. Then run `scripts/run.py support_review.py --finalize`; it rejects judgments for changed cases. The recorded review is tied to the recorded predictions and is explicitly assistant-reviewed, without an independent human rater.
+After reviewing the new answers, create fresh support judgments for their actual answer/evidence hashes. `scripts/run.py support_review.py` writes the real cases to `data/review/cases.json`. Write `data/review/judgments.json` as a list with each case's `tag`, `case_hash`, a `support` label (`supported`, `partial`, `unsupported`, or `unclear`), and a specific `rationale`. Record question relevance and whether the generated claim preserves the answer's meaning. Then run `scripts/run.py support_review.py --finalize`; it rejects judgments for changed cases. The recorded review is tied to the recorded predictions and was automated, without an independent human rater.
 
 Run the notebook and publication checks after the review:
 
@@ -150,6 +182,8 @@ data/venv/Scripts/python.exe scripts/run.py answer.py --documents data/my-docume
 The result includes the answer or abstention, citations, source windows, generated claim, model support estimates, actions, tokens and timings. A nonempty answer from the deployable strategies must have a citation to packed evidence. Check the actual source and claim; a high NLI score alone does not establish correctness.
 
 ## Limitations and Future Improvements
+
+The 50 questions that gained coverage form a group defined after retrieval. That comparison is descriptive. A follow-up should hold the sentence budget constant and check whether each prompt contains every supporting sentence before scoring the reader.
 
 The study uses small development samples, bounded candidate pools, short contexts, one host and a single sequential timing pass. SQuAD is not a multihop benchmark, title links are a simple graph, and the answer-model comparison is only a small development probe. Multi-step verification also changes generation opportunities, so its gains cannot be attributed solely to retrieval. Traces preserve every retrieval action and generation call, final proposal NLI probabilities, and cumulative verification time; intermediate NLI probabilities are not retained. The experiment does not establish open-domain performance, causal call necessity, independent faithfulness, or comprehensive attack resistance.
 

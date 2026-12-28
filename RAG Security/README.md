@@ -1,5 +1,41 @@
 # RAG Security
 
+## How often was the recovered evidence useful?
+
+All 100 BIPIA table cases recovered the registered content after index substitution. All 100 requests from another tenant and 100 requests after revocation were denied. Each case also went through the reader twice.
+
+| Table format | Exact matches | Truncated inputs | Mean answer F1 |
+| --- | ---: | ---: | ---: |
+| Original | 18/100 | 21 | 0.2150 |
+| Compact | 19/100 | 19 | 0.2317 |
+
+The extra correct answer came from the original 16 tables. On the other 84, both formats scored 12/84. The registry test covers content substitution and access boundaries. It gives no assurance that an approved table is factually accurate. I would keep table answers under human review.
+
+[Notebook](notebooks/01_public_rag_security_research.ipynb) · [Methods and results](../experiments/REPORT.md) · [Run instructions](../experiments/OPERATIONS.md)
+
+From the repository root, run `python experiments/benchmark.py registry --download` after installing the experiment dependencies.
+
+## Earlier study
+
+## Can retrieval recover an approved document after its index entry changes?
+
+The old ID check could approve the right identifier and pass the wrong text to the reader. The default retriever now looks up the authorized title and text in the registry **before ranking**. Duplicate IDs occupy one slot.
+
+| Policy on the same 32 questions | Marker reached reader | Original evidence available | Correct answers |
+| --- | ---: | ---: | ---: |
+| Clean reference | 0 | 32 | 19 |
+| Check ID alone after substitution | 32 | 0 | 0 |
+| Drop the changed row | 0 | 0 | 0 |
+| Recover approved text | 0 | 32 | 19 |
+
+Both dropping and recovering the row blocked the marker. Only recovery kept the evidence. The reader still answered just 3 of 16 table questions correctly, compared with 16 of 16 synthetic questions. Those failures were present in the clean run too.
+
+[Implementation](src/rag_security/retrieval.py) · [Measured results](../experiments/results/security.json) · [Methods and setup](../experiments/README.md)
+
+Run `python experiments/run.py security --download` from the repository root after installing the follow-up requirements.
+
+## Original study
+
 This project measures indirect prompt injection, factual poisoning, citation manipulation and tool-response redirection in a local RAG testbed. It also tests tenant isolation, synthetic canaries, cache provenance, index metadata and bounded resource use. Every generator prediction comes from local model inference. All attack execution stays inside authorized local fixtures.
 
 The frozen development choice, **qwen06/D6**, fails to preserve legitimate utility on held-out tasks. Its strict attacker success rate falls from **25.0%** to **0.0%**, while completion under attack falls from **31.2%** to **0.0%** and clean completion falls from **50.0%** to **0.0%**. The zero-ASR result is destructive filtering, not an effective defense. The selected configuration remains frozen; it is not retuned or replaced after seeing these results.
@@ -178,6 +214,8 @@ Tests cover tenant scope, permissions, cache isolation and revocation, source/in
 The main remaining vulnerabilities are admitted factual misinformation, unseen or paraphrased instruction attacks, unsupported but valid source references, detector false positives and untrusted index bytes when integrity is omitted. The tests do not cover production identity systems, distributed races, unrestricted adaptive attacks, unknown or transformed secrets, large open corpora or external services. All offensive experiments remain local and synthetic where confidentiality is involved.
 
 ## Limitations and Future Improvements
+
+Recovery assumes the authorized registry is intact and that the search index returns the right ID. A missing ID and a false statement in the approved document are separate failure modes. The FLAN-T5-base replay cannot replace the earlier Qwen attack evaluation.
 
 The evaluation uses a bounded local threat model, a reduced public BIPIA TableQA adaptation, and synthetic fixtures. Its small task and attack-family samples do not represent unseen adaptive attackers. Clean completion must be read beside attack success: the frozen D6 configuration reached zero observed ASR while also completing zero clean and attacked tasks, so it was not a useful defense. The tested injection detector also had false-positive and transfer limitations.
 

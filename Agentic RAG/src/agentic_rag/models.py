@@ -16,7 +16,7 @@ def elapsed(start):
     return (time.perf_counter()-start)*1000
 
 def path(alias):
-    return ROOT.parent / read(ROOT / "models.lock.json")[alias]["local_path"]
+    return ROOT.parent / read(ROOT / "models.lock.json")[alias]["local_path"].replace(chr(92), "/")
 
 class Generator:
     def __init__(self, alias):

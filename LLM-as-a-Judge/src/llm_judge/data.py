@@ -16,8 +16,9 @@ def evidence(source):
         return value['passages'], value['question']
     return json.dumps(value, ensure_ascii=False, sort_keys=True), ''
 
-def load_raw():
-    base = ROOT / 'data/raw/ragtruth/dataset'
+def load_raw(base=None):
+    if base is None:
+        base = ROOT / 'data/raw/ragtruth/dataset'
     responses = [json.loads(x) for x in (base / 'response.jsonl').read_text(encoding='utf-8').splitlines()]
     sources = [json.loads(x) for x in (base / 'source_info.jsonl').read_text(encoding='utf-8').splitlines()]
     assert len({x['id'] for x in responses}) == len(responses)

@@ -1,5 +1,36 @@
 # Semantic caching for RAG
 
+## What happens when thousands of entries compete?
+
+I indexed 4,948 distinct PAWS strings in FAISS. Of 8,000 lookups, 5,377 matched after normalization. Among the remaining queries, the classifier and order checks kept 250 candidates.
+
+Of those 250, **239 were confirmed matches, four were wrong and seven had no unambiguous label**. Precision on judged hits was 98.35%. Counting all seven unknowns as errors gives 95.6%. Requiring a 0.01 lead over the runner-up cut the set to 77 and still left two known errors.
+
+The service keeps a versioned exact cache. The measured repeat traffic was scripted, so its hit rate says nothing about the frequency of repeats in a real workload.
+
+[Notebook](notebooks/01_public_semantic_caching_research.ipynb) · [Methods and results](../experiments/REPORT.md) · [Run instructions](../experiments/OPERATIONS.md)
+
+From the repository root, run `python experiments/benchmark.py reuse --download` after installing the experiment dependencies.
+
+## Earlier study
+
+## Which cache hits are worth keeping?
+
+Two sentences can share almost every word while reversing who did what. The new `guarded` policy checks names, numbers, ordering and polarity, then applies a classifier trained on PAWS pairs. When a semantic match passes, the pipeline reuses its evidence and answers the new question afresh. Exact repeats can still reuse an answer.
+
+| Lookup rule on 8,000 pairs | True matches | False matches | Precision |
+| --- | ---: | ---: | ---: |
+| Cosine and lexical checks | 3,179 | 3,837 | 45.3% |
+| Add the paraphrase filter | 447 | 9 | 98.0% |
+
+This removes 3,828 false matches at the cost of 2,732 valid ones. Only 5.7% of pairs passed. The earlier policy rejected every semantic answer hit, so its precision was undefined. The table compares two evidence lookup rules, each with one candidate per query.
+
+[Implementation](src/semantic_cache/equivalence.py) · [Measured results](../experiments/results/cache.json) · [Methods and setup](../experiments/README.md)
+
+Run `python experiments/run.py cache --download` from the repository root after installing the follow-up requirements.
+
+## Original study
+
 This study asks whether semantic caching reduces end-to-end RAG latency and computation while preserving query meaning, evidence freshness and authorization. It compares real local generation with exact answer caching, semantic answer caching, evidence caching and a tiered hybrid. Exact caching is the first comparator.
 
 Development selected `flan-base` and `minilm`. Every tested useful cosine threshold made false accepts on the development PAWS sample. The strict answer threshold is therefore `1.001`, which disables semantic answer hits. This is a measured failure of the proposed acceptance rule, not evidence that semantic reuse is always impossible. Held-out strict pair acceptance was 0/1024; precision is undefined when nothing is accepted.
@@ -187,6 +218,8 @@ data/venv/Scripts/python.exe scripts/run.py audit_publication.py
 In this recorded workspace, omit `begin_run.py` and resume only unchanged identities. Trial checkpoints are written atomically after a complete timed trial. Interrupted trials rerun; completed trials are reused only with matching source/configuration/partition/order identity. Checkpoints do not substitute predictions for inference inside a timed trial. The launcher's read-only package overlays are workspace conveniences; the isolated environment uses its own packages.
 
 ## Limitations and Future Improvements
+
+The next test should use a shared cache with many plausible neighbours and permission changes. Measure retrieval work saved and the correctness of the fresh answers. Pair precision alone cannot predict either one.
 
 The QA sample is small, candidate corpora are bounded, and timing comes from one host. Genuine annotated QA paraphrases were not acquired; wrappers test a narrow meaning-preserving transformation. PAWS is a different domain and lacks source-page grouping here. The strict zero-error development rule rejected useful semantic reuse, while permissive settings reveal the risks rather than establish a deployable threshold. The hybrid evidence gate remains experimental.
 
