@@ -1,34 +1,57 @@
-# Six independent RAG research projects
+# What makes retrieval-augmented generation work?
 
-This repository contains six empirical projects on retrieval-augmented generation. Each studies a separate part of the system: finding evidence, generating grounded answers, choosing retrieval actions, reusing cached work, evaluating hallucinations, and securing retrieval pipelines. The six studies evaluate separate components; no combined system was tested.
+On 7,405 HotpotQA questions, following links between article titles more than doubled the share of questions where both supporting documents appeared in the first two results. How much did the answers improve? On the 128 questions run through the reader, F1 went from 0.493 to 0.525. The uncertainty interval still includes zero.
 
-## Projects and Phase 1 findings
+That gap is why these six projects measure search, reading, routing, caching, evaluation and access control separately. Each experiment changes a different part of a retrieval pipeline. There is no combined system score.
+
+[Research notes](experiments/README.md) · [Tables](experiments/tables.md) · [Notebook](experiments/Results.ipynb) · [Validation and known failures](experiments/validation.md)
+
+## What changed
+
+| Study | Change | What the experiment showed |
+| --- | --- | --- |
+| [Retrieval optimization](Retrieval%20Optimization/README.md) | Fit a ranker on 150 development queries per dataset. | Compared with the earlier MiniLM hybrid, nDCG@10 rose from **0.3817 to 0.3974** on FiQA and **0.7068 to 0.7178** on SciFact. The new weighted fusion baseline scored below the earlier hybrid on both datasets. |
+| [Grounded answers](Advanced%20RAG/README.md) | Extract a passage span or decline the question. | On 256 SQuAD questions with the paragraph supplied, F1 rose from **0.6017 to 0.8061** with a SQuAD-trained reader. Searching inside the article was harder. On a larger 512-question panel, searching three paragraphs gave **0.7342** F1. |
+| [Agentic retrieval](Agentic%20RAG/README.md) | Use title mentions to choose the second passage. | Both titles appeared in the first two results **28.2% → 62.9%** of the time. The paired 95% interval for the answer F1 change was **−0.033 to +0.097**. |
+| [Semantic caching](Semantic%20Caching/README.md) | Reuse evidence after a paraphrase check and generate a fresh answer. | In 8,000 PAWS pairs, false matches fell from **3,837 to 9**. The filter kept 456 pairs, just **5.7%** of the sample. |
+| [Hallucination detection](LLM-as-a-Judge/README.md) | Choose the classifier mix and threshold separately for three tasks. | F1 rose from **0.6708 to 0.7083** on the same 540 responses. The new judge missed 29 fewer hallucinations but raised 36 more false alarms. |
+| [Retrieval security](RAG%20Security/README.md) | Look up approved text before ranking search results. | With substituted index content, a test marker reached the reader in **32/32 → 0/32** cases. Recovery preserved the clean run’s **19/32** correct answers. |
+
+The retrieval, supplied-paragraph and judge comparisons use saved historical baselines. The title, cache and security comparisons use controls rerun alongside the changes. The old cache policy declined every semantic answer hit. The new comparison measures evidence candidates. Likewise, the security replay tests one index failure and leaves the earlier attack study intact.
+
+## Reproduce a result
+
+To inspect all six result tables offline, run `python experiments/summarize.py`. The [notebook](experiments/Results.ipynb) reads the same JSON files. Its first cells require no downloads.
+
+For a fresh experiment, use Python 3.12 in a virtual environment. The commands below test the code, download the pinned inputs for the judge and write a separate report under `.experiments/results/`.
+
+```bash
+python -m pip install -r experiments/requirements.txt
+python experiments/verify.py
+python experiments/run.py judge --download
+```
+
+Replace `judge` with `retrieval`, `grounding`, `routing`, `cache`, `security` or `all`. See the [input manifest](experiments/inputs.json) for file hashes and original sources. Model weights, raw datasets, private traces and executed notebooks stay local. Check the terms of each dataset and model before redistribution.
+
+## Original benchmarks and reports
 
 | Project | Objective and methods | Main finding |
 | --- | --- | --- |
 | [Retrieval Optimization](Retrieval%20Optimization/README.md) | Compare BM25, MiniLM dense retrieval, rank fusion, chunking, and TinyBERT reranking on BEIR SciFact and FiQA. | Selected fusion reached nDCG@10 of **0.7068 / 0.3817** on SciFact / FiQA. TinyBERT reranking fell below fusion. [Metrics](Retrieval%20Optimization/reports/research/metrics.csv) · [Notebook](Retrieval%20Optimization/notebooks/01_public_retrieval_research.ipynb) |
-| [Advanced RAG](Advanced%20RAG/README.md) | Measure answer quality, evidence recall, citation behavior, abstention, and retrieval variants on HotpotQA and SQuAD 2.0. | The original FLAN-T5-small study reached F1 **0.5020** with reranking on HotpotQA and **0.4114** with hybrid retrieval on SQuAD. A separate historical Phase 1 grounding study tested FLAN-T5-base and structured Qwen generation; citation support remained unverified. [Original report](Advanced%20RAG/reports/benchmark.md) · [Historical grounding report](Advanced%20RAG/reports/upgrade/benchmark.md) · [Notebook](Advanced%20RAG/notebooks/01_public_advanced_rag_research.ipynb) |
+| [Advanced RAG](Advanced%20RAG/README.md) | Measure answer quality, evidence recall, citation behavior, abstention, and retrieval variants on HotpotQA and SQuAD 2.0. | The original FLAN-T5-small study reached F1 **0.5020** with reranking on HotpotQA and **0.4114** with hybrid retrieval on SQuAD. A separate historical Phase 1 grounding study tested FLAN-T5-base and structured Qwen generation. Citation support remained unverified. [Original report](Advanced%20RAG/reports/benchmark.md) · [Historical grounding report](Advanced%20RAG/reports/upgrade/benchmark.md) · [Notebook](Advanced%20RAG/notebooks/01_public_advanced_rag_research.ipynb) |
 | [Agentic RAG](Agentic%20RAG/README.md) | Compare fixed and adaptive retrieval with planning, tool selection, and verification-guided control. | On 128 held-out questions per dataset, the tool-selecting agent scored F1 **0.431 / 0.748**, below fixed RAG at **0.493 / 0.770**. It was about 9–10 times slower at median latency. [Report](Agentic%20RAG/reports/benchmark.md) · [Notebook](Agentic%20RAG/notebooks/01_public_agentic_rag_research.ipynb) |
 | [Semantic Caching](Semantic%20Caching/README.md) | Compare exact answer caching, semantic answer reuse, evidence caching, and hybrid policies on QA and PAWS-Wiki. | Exact caching produced a **33.3%** hit rate and reduced mixed HotpotQA median latency from **210.36 ms to 192.25 ms**. Strict semantic answer reuse accepted no held-out pairs because useful thresholds admitted false matches during development. [Report](Semantic%20Caching/reports/benchmark.md) · [Notebook](Semantic%20Caching/notebooks/01_public_semantic_caching_research.ipynb) |
 | [LLM-as-a-Judge](LLM-as-a-Judge/README.md) | Evaluate response-level hallucination detection against human-labeled RAGTruth and separately assess transfer to model-labeled RAGBench. | The selected judge reached hallucination F1 **0.6708** and macro-F1 **0.7664** on 540 human-labeled responses. QA recall was **36.0%** and summarization recall **7.5%**. [Held-out results](LLM-as-a-Judge/reports/heldout.json) · [Notebook](LLM-as-a-Judge/notebooks/01_public_llm_judge_research.ipynb) |
 | [RAG Security](RAG%20Security/README.md) | Test injection, poisoning, citation and tool attacks alongside legitimate task completion and deterministic boundaries. | The frozen Qwen D6 policy had **0.0%** observed attack success and **0.0%** clean and attacked completion, so it failed the utility requirement. Authorization, tenant and cache probes passed in bounded fixtures, but ID-only index checks exposed relabeled secret-bearing bytes. Factual poisoning remained unresolved. [Metrics](RAG%20Security/reports/metrics.json) · [Failure cases](RAG%20Security/reports/failure-cases.md) · [Notebook](RAG%20Security/notebooks/01_public_rag_security_research.ipynb) |
 
-The Advanced RAG project contains two distinct historical Phase 1 studies. The grounding study's practical FLAN-T5-base reference reached F1 **0.5074 / 0.6017** on 256 fresh HotpotQA / SQuAD questions. Question-conditioned verification reached **0.5838** on SQuAD; its advantage over the NLI comparison was uncertain. See its [study README](Advanced%20RAG/README.upgrade.md) and [public notebook](Advanced%20RAG/notebooks/02_public_grounding_upgrade.ipynb).
+The Advanced RAG project contains two distinct historical Phase 1 studies. The grounding study's practical FLAN-T5-base reference reached F1 **0.5074 / 0.6017** on 256 fresh HotpotQA / SQuAD questions. Question-conditioned verification reached **0.5838** on SQuAD. Its advantage over the NLI comparison was uncertain. See its [study README](Advanced%20RAG/README.upgrade.md) and [public notebook](Advanced%20RAG/notebooks/02_public_grounding_upgrade.ipynb).
 
 Scores across projects are not directly comparable. Datasets, labels, query sets, models, and metrics differ. The reported results describe tested configurations and do not establish the performance of a combined system.
 
-## Shared research practice
+## Limitations and Future Improvements
 
-Each project records source and model identities, data partitions, configuration choices, and measured outcomes. Selection uses development data where the design permits it; held-out results are kept distinct from development metrics. Paired uncertainty and per-task outcomes are reported when available. Failed comparisons and known provenance limits remain part of each project's record.
+The follow-up runs used CPU inference on Linux. The earlier experiments used a Windows laptop with an RTX 4060 and sometimes ran entirely on CPU. The timing results in the original reports apply to those runs only.
 
-The six projects measure different properties. Document relevance does not establish answer correctness. Citation validity does not prove that cited text supports a claim. A cache hit does not establish question equivalence. Low attack success is useful only when legitimate work still completes. Consult each README and report for metric definitions and evaluation boundaries.
+The most useful next check is to repeat the title experiment on an unseen question set and measure how often the reader uses the newly recovered evidence. The cache needs a many-candidate workload with realistic repeat traffic. The judge needs a decision about the relative cost of missed hallucinations and unnecessary reviews. Each project README describes the remaining work and links to the underlying measurements.
 
-## Environment and compute
-
-The recorded Windows workstation has an NVIDIA RTX 4060 Laptop GPU with 8 GB VRAM, an Intel Core i7-13700HX, and approximately 32 GB RAM. Project records show that device use varied: some runs used CUDA, while the original Advanced RAG benchmark ran in a CPU-only PyTorch environment. GPU memory constrained feasible model sizes and precision, but experiments did not all use the GPU. The studies report no paid API calls; energy and hardware costs were not measured.
-
-## Reproduction and navigation
-
-Start with the README in the project you want to reproduce. It documents its Python environment, acquisition and verification commands, data and model locks, tests, and publication checks. Public notebooks omit saved outputs; executed notebooks, datasets, model weights, traces, and indexes remain local or ignored. Check each project's data terms and unresolved reuse conditions before redistributing source material.
-
-The root and project reports are the authoritative records for the numbers summarized here. Future work listed in project limitations is proposed work, not a measured result.
+Repeated use of these public benchmarks makes the comparisons exploratory. The [validation notes](experiments/validation.md) distinguish reproducible tests from historical checks that still depend on the original workstation.
