@@ -123,5 +123,50 @@
     "url": "https://huggingface.co/Xenova/bge-small-en-v1.5/resolve/ea104dacec62c0de699686887e3f920caeb4f3e3/tokenizer.json",
     "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
     "bytes": 711396
+  },
+  "ms-marco-MiniLM-L-6-v2/config.json": {
+    "bytes": 824,
+    "sha256": "d827779a72d27ae68cf878a6fc2e954542663fe21ca515d9f4783fc96be2d37e",
+    "url": "https://huggingface.co/Xenova/ms-marco-MiniLM-L-6-v2/resolve/a09144355adeed5f58c8ed011d209bf8ee5a1fec/config.json"
+  },
+  "ms-marco-MiniLM-L-6-v2/model_quantized.onnx": {
+    "bytes": 23143499,
+    "sha256": "e9d8ebf845c413e981c175bfe49a3bfa9b3dcce2a3ba54875ee5df5a58639fbe",
+    "url": "https://huggingface.co/Xenova/ms-marco-MiniLM-L-6-v2/resolve/a09144355adeed5f58c8ed011d209bf8ee5a1fec/onnx/model_quantized.onnx"
+  },
+  "ms-marco-MiniLM-L-6-v2/tokenizer.json": {
+    "bytes": 711396,
+    "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+    "url": "https://huggingface.co/Xenova/ms-marco-MiniLM-L-6-v2/resolve/a09144355adeed5f58c8ed011d209bf8ee5a1fec/tokenizer.json"
+  },
+  "roberta/config.json": {
+    "bytes": 571,
+    "sha256": "64fa58495a722d57609c22f199824bfe98c19be068136a70c268214a08cb8060",
+    "url": "https://huggingface.co/deepset/roberta-base-squad2/resolve/adc3b06f79f797d1c575d5479d6f5efe54a9e3b4/config.json"
+  },
+  "roberta/merges.txt": {
+    "bytes": 456318,
+    "sha256": "1ce1664773c50f3e0cc8842619a93edc4624525b728b188a9e0be33b7726adc5",
+    "url": "https://huggingface.co/deepset/roberta-base-squad2/resolve/adc3b06f79f797d1c575d5479d6f5efe54a9e3b4/merges.txt"
+  },
+  "roberta/model.safetensors": {
+    "bytes": 496254442,
+    "sha256": "ac5db66fdcfecb400345d09787b71009d60805ef9883451071669cf951b5e2c7",
+    "url": "https://huggingface.co/deepset/roberta-base-squad2/resolve/adc3b06f79f797d1c575d5479d6f5efe54a9e3b4/model.safetensors"
+  },
+  "roberta/special_tokens_map.json": {
+    "bytes": 772,
+    "sha256": "c611b1f7d416eb001ee4f293d903ea8c88e703463f1d403f1866a0352743fd00",
+    "url": "https://huggingface.co/deepset/roberta-base-squad2/resolve/adc3b06f79f797d1c575d5479d6f5efe54a9e3b4/special_tokens_map.json"
+  },
+  "roberta/tokenizer_config.json": {
+    "bytes": 79,
+    "sha256": "7a33226d4265e3989cc6341666af179d0cc710136f4059aae0dd8c0797cba556",
+    "url": "https://huggingface.co/deepset/roberta-base-squad2/resolve/adc3b06f79f797d1c575d5479d6f5efe54a9e3b4/tokenizer_config.json"
+  },
+  "roberta/vocab.json": {
+    "bytes": 898822,
+    "sha256": "06b4d46c8e752d410213d9548eb27a54db70fda0319b6271fb8d59dead5e1cab",
+    "url": "https://huggingface.co/deepset/roberta-base-squad2/resolve/adc3b06f79f797d1c575d5479d6f5efe54a9e3b4/vocab.json"
   }
 }

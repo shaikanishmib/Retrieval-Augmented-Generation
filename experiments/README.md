@@ -1,5 +1,23 @@
 # Six follow-up experiments
 
+## Run the current comparisons
+
+[Study report](REPORT.md) · [Service guide](OPERATIONS.md) · [Measurements](release.json) · [Notebook](Results.ipynb) · [Test coverage](validation.md)
+
+From the repository root, use a Python 3.12 virtual environment. The notebook runner writes private copies under `.experiments/executed` and checks that every cell has the same source as its public counterpart. Historical workstation runs are disabled by default.
+
+```bash
+python -m pip install -r experiments/requirements.txt -r experiments/notebooks.txt
+python experiments/verify.py
+python experiments/execute_books.py
+python experiments/benchmark.py all --download
+RAG_RESULTS="$PWD/.experiments/release" python -m pytest -q experiments/test_results.py
+```
+
+Use `rank`, `read`, `route`, `reuse`, `review`, `registry` or `http` in place of `all` for a single run. The full manifest includes 34 files totaling 1.78 GB before dependencies. Each process checks sizes and hashes before use. Omit `--download` to require local inputs. Add `--check-inputs` to skip inference. The new runner writes one JSON file per study to `.experiments/release/` and preserves the published measurements. In a restricted environment without kernel sockets, use `python experiments/execute_books.py --in-process`.
+
+## Earlier experiments
+
 [Explore the notebook](Results.ipynb) · [Inspect the numbers](tables.md) · [Check the inputs](inputs.json) · [Read the validation notes](validation.md)
 
 The starting point is [the published six-project snapshot](https://github.com/shaikanishmib/Retrieval-Augmented-Generation/tree/56f77de7bedbf55e22c8356355d98942b85308dc). The six original reports remain intact. The new experiments use CPU inference, local datasets and no paid APIs. Each study measures a different outcome.

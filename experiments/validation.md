@@ -2,6 +2,14 @@
 
 The comparison started from GitHub commit [56f77de](https://github.com/shaikanishmib/Retrieval-Augmented-Generation/commit/56f77de7bedbf55e22c8356355d98942b85308dc). The CPU run used Python 3.12.16 on Linux with PyTorch 2.10.0+cpu. The code and the JSON tables are included. Dataset text, model weights, local indexes and original private traces are excluded.
 
+## Release verification
+
+- A fresh export without local datasets passed **245 tests**, skipped four and deselected five under `python experiments/verify.py`. Restoring the public partitions raised the pass count to **257** with four deselected.
+- The 65 experiment tests cover 30 earlier component checks, 27 API and service checks and eight measurement checks. [Measurement tests](test_results.py) verify denominators, selection rules, consistency of paired estimates, access decisions and cache isolation. They do not impose a universal accuracy threshold.
+- All eight output-free notebooks passed format and source checks and ran in IPython with `python experiments/execute_books.py --in-process`. This executes the current analysis from saved aggregates. Model reruns and historical workstation cells are opt-in. The historical cells depend on original local files and may write reports.
+- All seven benchmark commands passed the input check. The 384-request [HTTP test](REPORT.md#what-the-service-actually-ran) exercised the real server on loopback. A separate command-line launch using the example registry and review scorer rejected a missing credential and returned identical answers and offsets on a miss and a hit. Docker was unavailable, so the image build remains unverified.
+- The historical profile passed **291 tests**, failed **22** and skipped **four**. The failures are retained below. Results from the three overlapping profiles must be read separately.
+
 ## Checks on the public data
 
 Run from the repository root after installing the dependencies. The optional restoration step writes local files in ignored project data directories. It rejects different existing files and checks the original archive and partition fingerprints. It also downloads SQuAD training data and the original SciFact archive in addition to the study inputs it needs.
@@ -19,8 +27,8 @@ python experiments/verify.py --with-data
 | Semantic caching | 42 | 42 | 2 | 0 |
 | Hallucination judge | 12 | 12 | 3 | 0 |
 | RAG security | 25 | 33 | 2 | 2 |
-| New regression tests | 30 | 30 | 0 | 0 |
-| Total | 222 | 256 | 22 | 4 |
+| Component, API and measurement checks | 65 | 65 | 0 | 0 |
+| Total | 257 | 291 | 22 | 4 |
 
 The public checks are a subset of the full run. The counts must not be added together. The public profile includes the six new components and the listed portable Phase 1 tests. The offline version without restored inputs skips additional data checks. Inspect [verify.py](verify.py) for the exact selection. The original assertions and saved report hashes remain in place. A temporary-directory fix in the retrieval test configuration makes fresh checkouts usable.
 

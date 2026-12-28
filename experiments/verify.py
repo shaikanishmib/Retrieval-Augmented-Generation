@@ -60,7 +60,10 @@ def main():
         TOKENIZERS_PARALLELISM="false",
     )
     failures = []
-    for folder, targets in [*PORTABLE.items(), ("experiments", ["test_followup.py"])]:
+    for folder, targets in [
+        *PORTABLE.items(),
+        ("experiments", ["test_followup.py", "test_service.py", "test_results.py"]),
+    ]:
         if options.historical and folder != "experiments":
             targets = ["tests"] + (
                 ["tests_upgrade"] if folder == "Advanced RAG" else []
