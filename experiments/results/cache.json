@@ -1,0 +1,38 @@
+{
+  "training": 49401,
+  "threshold": 0.95,
+  "development": {
+    "pairs": 8000,
+    "accepted": 481,
+    "false_matches": 13,
+    "precision": 0.972972972972973,
+    "coverage": 0.060125
+  },
+  "test": {
+    "pairs": 8000,
+    "accepted": 466,
+    "false_matches": 12,
+    "precision": 0.9742489270386266,
+    "coverage": 0.05825
+  },
+  "original_1024": {
+    "pairs": 1024,
+    "accepted": 74,
+    "false_matches": 0,
+    "precision": 1.0,
+    "coverage": 0.072265625
+  },
+  "lookup": {
+    "n": 8000,
+    "cosine_lexical": {
+      "accepted": 7016,
+      "false_matches": 3837,
+      "precision": 0.4531071835803877
+    },
+    "guarded": {
+      "accepted": 456,
+      "false_matches": 9,
+      "precision": 0.9802631578947368
+    }
+  }
+}
